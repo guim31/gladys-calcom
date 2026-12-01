@@ -30,17 +30,22 @@ pushing.
 
 ## Architecture
 
+A `type: "calendar"` integration: no device, no Devices/Discovery screen.
+
 ```
 index.js                          SDK wiring only: handlers registered before connect()
-src/devices/index.js              registry of the device blueprints + dispatch helpers
-src/devices/<type>.js             one device type per file (buildDevice, onPoll, onSetValue...)
-src/scenes.js                     scene action handlers (manifest `scene_actions`)
-src/widgets.js                    dashboard widget handlers (manifest `widgets`)
-src/config.js                     DEFAULT_CONFIG (mirrors the manifest defaults) + normalization
-src/weather.js                    example driver (Open-Meteo)
-gladys-assistant-integration.json manifest: name, config_schema, actions, image...
-docs/en.md, docs/fr.md            user documentation, re-hosted by Gladys (mandatory)
-test/                             node --test, against the SDK's fake Gladys (integration-sdk/testing)
+src/app.js                        every handler, periodic refresh, one-minute reminder ticker
+src/syncer.js                     per user: read Cal.com, diff, publish the calendar and events
+src/calcom.js                     Cal.com API v2 client (GET /v2/bookings, pages, errors)
+src/bookings.js                   pure logic: events, changes, reminders, today's figures
+src/scenes.js                     scene trigger data + the `next_booking` scene action
+src/widgets.js                    `upcoming_bookings` dashboard widget
+src/config.js                     DEFAULT_CONFIG (mirrors the manifest) + account parsing
+src/i18n.js, src/format.js        texts in four languages, dates for people
+src/store.js                      /data/state.json: booking statuses, reminders sent
+gladys-assistant-integration.json manifest: config_schema, account_schema, triggers, widget
+docs/{en,fr,de,es}.md             user documentation, re-hosted by Gladys
+test/helpers/fake-calcom.js       fake Cal.com API v2 (also served over HTTP for Docker tests)
 .github/scripts/release.mjs       release helpers (manifest bump, changelog), tested in test/
 ```
 
@@ -78,8 +83,8 @@ test/                             node --test, against the SDK's fake Gladys (in
   `type: "provider"`: 5.1.0). `test/manifest.test.js` ties the manifest to the
   code (defaults, action, scene and widget handlers): change both sides
   together.
-- **User-facing text** is bilingual (English and French): action messages,
-  manifest texts, and `docs/en.md` / `docs/fr.md`, kept in sync.
+- **User-facing text** is in English, French, German and Spanish: action
+  messages, manifest texts, and `docs/{en,fr,de,es}.md`, kept in sync.
 - **Style.** Prettier formats, ESLint catches mistakes. Comments explain why,
   in English. Tests never touch the network.
 
@@ -250,6 +255,29 @@ appliquée à ses 21 intégrations. `test/i18n.test.js` doit échouer sur une la
 long, et sur un « Sie »/« Ihr… » de politesse en allemand. Le store exige `docs/en.md` et `docs/fr.md`
 (`DOCS_LANGUAGES`) et publie aussi `docs/de.md` et `docs/es.md` quand ils existent
 (`DOCS_OPTIONAL_LANGUAGES` d'integration-store) : écrire les quatre, avec les mêmes sections.
+
+## Cal.com (propre à cette intégration)
+
+- **Type `calendar`, pas `device`** : le cœur n'offre ni écran Appareils ni Découverte à ce type, et les
+  routes de calendrier refusent (403) une intégration `device`. Les « appareils » imaginés au départ
+  (prochaine réservation, réservations du jour, rendez-vous en cours) sont donc l'action de scène
+  `next_booking` et le widget ; le cœur fournit en plus « Un événement arrive » et « Un événement est-il
+  en cours » sur un calendrier partagé.
+- **Scènes et widget : calendriers partagés seulement** (règle du cœur pour ses propres scènes de
+  calendrier). Le diff des statuts tourne aussi sur un calendrier privé, pour que le partager plus tard
+  ne rejoue pas toutes les réservations comme nouvelles.
+- **API v2** : `GET {base}/v2/bookings`, en-têtes `Authorization: Bearer cal_…` et
+  `cal-api-version: 2024-08-13` (sans lui, l'ancien format répond). Filtres `afterStart` / `beforeEnd`,
+  pages `take`/`skip` (100), enveloppe `{ status, data, pagination.hasNextPage }`. Un report crée une
+  **nouvelle** réservation (`rescheduledFromUid`) et annule l'ancienne (`rescheduledToUid`) : seule la
+  nouvelle est annoncée. Limite Cal.com : 120 requêtes par minute et par clé.
+- **Auto-hébergé** : l'image Docker `calcom/cal.com` ne contient que l'application web (`turbo prune
+--scope=@calcom/web`) ; l'API v2 est le service `calcom-api` du Compose, sans image publiée (à
+  construire depuis le monorepo, plusieurs Go). D'où les tests contre un faux Cal.com tiré de la
+  référence OpenAPI, et un vrai 401 du cloud enregistré en fixture.
+- **Vie privée** : rien de l'invité sauf son nom (ni e-mail, ni téléphone, ni réponses aux questions) ;
+  `/data` ne garde que uid, statut et rappels envoyés.
+- **Rappels** : minuteur d'une minute, sans requête ; un rappel manqué de plus de 5 min n'est pas envoyé.
 
 ## Choix par défaut de Guilhem (12/10/2026)
 

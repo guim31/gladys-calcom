@@ -28,8 +28,14 @@ Gladys before reporting a problem.
 
 ## Scope
 
-In scope: the code of this repository and the Docker image it publishes.
+In scope: the code of this repository and the Docker image it publishes. The integration stores
+nothing secret itself: each user's Cal.com API key is kept by Gladys (account field of type
+`secret`) and sent only, in the `Authorization` header, to the API address of that account
+(`https://api.cal.com` by default). It never logs the key. In `/data/state.json` it keeps, per
+user, the identifiers and statuses of the bookings of the window, the reminders already sent and a
+digest of the account; no title, guest, e-mail address or key. Outbound HTTPS only, no listening
+port.
 
 Out of scope: Gladys Assistant itself (see its
-[security policy](https://github.com/GladysAssistant/Gladys/security/policy)),
-and the third-party services and devices the integration talks to.
+[security policy](https://github.com/GladysAssistant/Gladys/security/policy)), and Cal.com (see
+its [security page](https://cal.com/security)).

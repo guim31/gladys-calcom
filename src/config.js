@@ -1,45 +1,94 @@
 // -----------------------------------------------------------------------------
-// Integration configuration.
-//
-// The configuration is filled in by the user in Gladys, from the `config_schema`
-// declared in `gladys-assistant-integration.json`. The SDK fetches it for you
-// (`gladys.getConfig()`) and notifies you of every change through
-// `gladys.onConfigUpdated()`.
-//
-// This module only provides defaults and normalizes the received object, so the
-// rest of the code never has to deal with `undefined`.
+// The admin configuration (manifest `config_schema`, shared by everyone) and
+// the per-user account (manifest `account_schema`, "My calendars"): what the
+// code expects, whatever the core sends.
 // -----------------------------------------------------------------------------
 
-// Defaults: they MUST stay consistent with the `default` values declared in the
-// `config_schema` of the manifest.
+export const LANGUAGES = ['en', 'fr', 'de', 'es'];
+export const REFRESH_MINUTES = ['5', '10', '15', '30'];
+export const HORIZON_DAYS = ['30', '90', '180'];
+
+/** Mirrors the manifest defaults (test/manifest.test.js checks it). */
 export const DEFAULT_CONFIG = {
-  latitude: 48.8566, // Paris
-  longitude: 2.3522,
-  unit: 'celsius', // 'celsius' | 'fahrenheit'
-  // Seconds between two reads of the polled sensors. Gladys polls at most once
-  // a minute: slower intervals are applied by skipping polls (see
-  // createPoller in src/devices/index.js).
-  poll_frequency: 300,
-  // Reserved key (NOT in config_schema): because the manifest declares both
-  // 'local' and 'cloud' in its `transports` field, Gladys shows a standard
-  // "Prefer the local connection" toggle and sends the user's choice here.
-  // Read-only for the integration; defaults to true.
-  GLADYS_PREFER_LOCAL: true,
+  refresh_minutes: '5',
+  horizon_days: '90',
+  language: 'fr',
 };
 
-/**
- * Merge the user config with the defaults.
- * @param {Record<string, unknown>} raw config returned by the SDK
- */
+export const DEFAULT_BASE_URL = 'https://api.cal.com';
+
+const pickOption = (value, options, fallback) => {
+  const text = value === undefined || value === null ? '' : String(value);
+  return options.includes(text) ? text : fallback;
+};
+
+/** @param {object} [raw] what `getConfig()` resolved */
 export function normalizeConfig(raw = {}) {
+  const config = raw && typeof raw === 'object' ? raw : {};
   return {
-    ...DEFAULT_CONFIG,
-    ...raw,
-    // Force the types: config may arrive as strings from a form.
-    latitude: Number(raw.latitude ?? DEFAULT_CONFIG.latitude),
-    longitude: Number(raw.longitude ?? DEFAULT_CONFIG.longitude),
-    poll_frequency: Number(raw.poll_frequency ?? DEFAULT_CONFIG.poll_frequency),
-    // The preference is a boolean; anything but an explicit false means true.
-    GLADYS_PREFER_LOCAL: raw.GLADYS_PREFER_LOCAL !== false,
+    refresh_minutes: pickOption(
+      config.refresh_minutes,
+      REFRESH_MINUTES,
+      DEFAULT_CONFIG.refresh_minutes,
+    ),
+    horizon_days: pickOption(config.horizon_days, HORIZON_DAYS, DEFAULT_CONFIG.horizon_days),
+    language: pickOption(config.language, LANGUAGES, DEFAULT_CONFIG.language),
+  };
+}
+
+export const refreshMs = (config) => Number(config.refresh_minutes) * 60_000;
+
+/**
+ * The API root of a Cal.com instance, without the `/v2` the API paths add:
+ * `https://api.cal.com`, `https://cal.example/api` behind a reverse proxy…
+ * Returns null when the address is not http(s).
+ * @param {string} [value]
+ */
+export function normalizeBaseUrl(value) {
+  const text = String(value ?? '').trim() || DEFAULT_BASE_URL;
+  let url;
+  try {
+    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+  } catch {
+    return null;
+  }
+  if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) {
+    return null;
+  }
+  // Pasted from the documentation: the version and the endpoint go away.
+  const path = url.pathname
+    .replace(/\/+$/, '')
+    .replace(/\/v2(\/.*)?$/, '')
+    .replace(/\/+$/, '');
+  return `${url.origin}${path}`;
+}
+
+/**
+ * The event types a user follows: slugs or numeric ids, separated by commas,
+ * semicolons or spaces. Empty: all of them.
+ * @param {string} [value]
+ * @returns {string[]} lowercase
+ */
+export function parseEventTypes(value) {
+  return [
+    ...new Set(
+      String(value ?? '')
+        .split(/[\s,;]+/)
+        .map((item) => item.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+/**
+ * One user's account values.
+ * @param {object} [raw] `config` of a calendar account
+ */
+export function parseAccount(raw = {}) {
+  const config = raw && typeof raw === 'object' ? raw : {};
+  return {
+    apiKey: String(config.api_key ?? '').trim(),
+    baseUrl: normalizeBaseUrl(config.base_url),
+    eventTypes: parseEventTypes(config.event_types),
   };
 }

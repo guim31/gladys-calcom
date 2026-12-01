@@ -1,0 +1,14 @@
+{
+  "status": "error",
+  "timestamp": "2026-12-01T09:10:03.875Z",
+  "path": "/v2/bookings",
+  "error": {
+    "code": "UnauthorizedException",
+    "message": "CustomThrottlerGuard - Invalid API Key",
+    "details": {
+      "message": "CustomThrottlerGuard - Invalid API Key",
+      "error": "Unauthorized",
+      "statusCode": 401
+    }
+  }
+}

@@ -1,0 +1,200 @@
+[
+  {
+    "id": 101,
+    "uid": "4mDZkyJpYQs6Gx1VbS2nHa",
+    "title": "30 Min Meeting between Alex Host and Jane Doe",
+    "description": "Bring the plans of the kitchen.",
+    "hosts": [
+      {
+        "id": 7,
+        "name": "Alex Host",
+        "email": "host@example.com",
+        "username": "alex",
+        "timeZone": "Europe/Paris"
+      }
+    ],
+    "status": "accepted",
+    "start": "2026-10-12T08:00:00.000Z",
+    "end": "2026-10-12T08:30:00.000Z",
+    "duration": 30,
+    "eventTypeId": 50,
+    "eventType": { "id": 50, "slug": "30min" },
+    "meetingUrl": "https://app.cal.com/video/4mDZkyJpYQs6Gx1VbS2nHa",
+    "location": "integrations:daily",
+    "absentHost": false,
+    "createdAt": "2026-10-01T15:30:00.000Z",
+    "updatedAt": "2026-10-01T15:30:00.000Z",
+    "metadata": {},
+    "icsUid": "4mDZkyJpYQs6Gx1VbS2nHa@Cal.com",
+    "attendees": [
+      {
+        "name": "Jane Doe",
+        "email": "jane@example.com",
+        "displayEmail": "jane@example.com",
+        "timeZone": "Europe/Paris",
+        "language": "fr",
+        "absent": false,
+        "phoneNumber": "+33600000000"
+      }
+    ],
+    "guests": [],
+    "bookingFieldsResponses": {
+      "name": "Jane Doe",
+      "email": "jane@example.com",
+      "notes": "Door code 1234"
+    }
+  },
+  {
+    "id": 102,
+    "uid": "9QwErTyUiOp1AsDfGhJkLz",
+    "title": "Visit between Alex Host and Paul Martin",
+    "description": "",
+    "hosts": [
+      {
+        "id": 7,
+        "name": "Alex Host",
+        "email": "host@example.com",
+        "username": "alex",
+        "timeZone": "Europe/Paris"
+      }
+    ],
+    "status": "pending",
+    "start": "2026-10-13T12:00:00.000Z",
+    "end": "2026-10-13T13:00:00.000Z",
+    "duration": 60,
+    "eventTypeId": 51,
+    "eventType": { "id": 51, "slug": "visit" },
+    "location": "12 rue de l'Exemple, 31000 Toulouse",
+    "absentHost": false,
+    "createdAt": "2026-10-10T09:00:00.000Z",
+    "updatedAt": "2026-10-10T09:00:00.000Z",
+    "attendees": [
+      {
+        "name": "Paul Martin",
+        "email": "paul@example.org",
+        "displayEmail": "paul@example.org",
+        "timeZone": "Europe/Paris",
+        "absent": false
+      },
+      {
+        "name": "Marie Martin",
+        "email": "marie@example.org",
+        "displayEmail": "marie@example.org",
+        "timeZone": "Europe/Paris",
+        "absent": false
+      }
+    ],
+    "guests": ["marie@example.org"],
+    "bookingFieldsResponses": { "name": "Paul Martin", "email": "paul@example.org" }
+  },
+  {
+    "id": 103,
+    "uid": "cAnCeLlEd0000000000001",
+    "title": "30 Min Meeting between Alex Host and Lou Bernard",
+    "description": "",
+    "hosts": [
+      {
+        "id": 7,
+        "name": "Alex Host",
+        "email": "host@example.com",
+        "username": "alex",
+        "timeZone": "Europe/Paris"
+      }
+    ],
+    "status": "cancelled",
+    "cancellationReason": "Sick",
+    "cancelledByEmail": "lou@example.net",
+    "start": "2026-10-14T09:00:00.000Z",
+    "end": "2026-10-14T09:30:00.000Z",
+    "duration": 30,
+    "eventTypeId": 50,
+    "eventType": { "id": 50, "slug": "30min" },
+    "location": "integrations:google:meet",
+    "absentHost": false,
+    "createdAt": "2026-10-02T10:00:00.000Z",
+    "updatedAt": "2026-10-05T10:00:00.000Z",
+    "attendees": [
+      {
+        "name": "Lou Bernard",
+        "email": "lou@example.net",
+        "displayEmail": "lou@example.net",
+        "timeZone": "Europe/Paris",
+        "absent": false
+      }
+    ],
+    "bookingFieldsResponses": {}
+  },
+  {
+    "id": 104,
+    "uid": "oLdSlOt00000000000000A",
+    "title": "Visit between Alex Host and Sam Petit",
+    "description": "",
+    "hosts": [
+      {
+        "id": 7,
+        "name": "Alex Host",
+        "email": "host@example.com",
+        "username": "alex",
+        "timeZone": "Europe/Paris"
+      }
+    ],
+    "status": "cancelled",
+    "reschedulingReason": "Later is better",
+    "rescheduledToUid": "nEwSlOt00000000000000B",
+    "start": "2026-10-15T07:00:00.000Z",
+    "end": "2026-10-15T08:00:00.000Z",
+    "duration": 60,
+    "eventTypeId": 51,
+    "eventType": { "id": 51, "slug": "visit" },
+    "location": "12 rue de l'Exemple, 31000 Toulouse",
+    "absentHost": false,
+    "createdAt": "2026-10-03T10:00:00.000Z",
+    "updatedAt": "2026-10-06T10:00:00.000Z",
+    "attendees": [
+      {
+        "name": "Sam Petit",
+        "email": "sam@example.com",
+        "displayEmail": "sam@example.com",
+        "timeZone": "Europe/Paris",
+        "absent": false
+      }
+    ],
+    "bookingFieldsResponses": {}
+  },
+  {
+    "id": 105,
+    "uid": "nEwSlOt00000000000000B",
+    "title": "Visit between Alex Host and Sam Petit",
+    "description": "",
+    "hosts": [
+      {
+        "id": 7,
+        "name": "Alex Host",
+        "email": "host@example.com",
+        "username": "alex",
+        "timeZone": "Europe/Paris"
+      }
+    ],
+    "status": "accepted",
+    "rescheduledFromUid": "oLdSlOt00000000000000A",
+    "start": "2026-10-16T13:00:00.000Z",
+    "end": "2026-10-16T14:00:00.000Z",
+    "duration": 60,
+    "eventTypeId": 51,
+    "eventType": { "id": 51, "slug": "visit" },
+    "location": "12 rue de l'Exemple, 31000 Toulouse",
+    "absentHost": false,
+    "createdAt": "2026-10-06T10:00:00.000Z",
+    "updatedAt": "2026-10-06T10:00:00.000Z",
+    "attendees": [
+      {
+        "name": "Sam Petit",
+        "email": "sam@example.com",
+        "displayEmail": "sam@example.com",
+        "timeZone": "Europe/Paris",
+        "absent": false
+      }
+    ],
+    "bookingFieldsResponses": {}
+  }
+]

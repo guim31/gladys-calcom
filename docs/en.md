@@ -1,61 +1,138 @@
-# Demo Devices Template
+# Cal.com
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Your [Cal.com](https://cal.com) bookings in Gladys: they appear in the Gladys calendar, on a
+dashboard widget, and they trigger scenes — heat the office 30 minutes before a visit, light the
+entrance, open the gate, or get a message when a client books or cancels.
 
-## What you get
+Works with Cal.com cloud and with a self-hosted Cal.com that runs its API v2 server. Calendly is
+not covered.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+> Developed without a real Cal.com account: feedback welcome on the
+> [Gladys forum](https://community.gladysassistant.com/). Not affiliated with Cal.com, Inc.
 
-## Configuration
+## What you need
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+- Gladys Assistant 5.2.0 or later.
+- A Cal.com account and an API key: in Cal.com, **Settings → Developer → API keys → Add**.
+- Internet access from Gladys (the integration talks to `api.cal.com`).
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+## Install and connect your account
 
-## Actions
+1. In Gladys, **Integrations → Install from GitHub**, address
+   `https://github.com/guim31/gladys-calcom`.
+2. On the integration page, in **My calendars**, paste your API key and click **Enable**.
+3. Your bookings arrive within a few seconds in a **private** calendar named "Cal.com".
+4. To use them in scenes and on the dashboard, **share** this calendar with the household (toggle
+   in "My calendars"). A private calendar stays yours: no scene, no widget sees it.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+Each member of the household can connect their own Cal.com account the same way.
 
-## Scenes
+### Self-hosted Cal.com
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+The API v2 is a separate server (the `calcom-api` service of the Cal.com Docker Compose file); the
+web application image does not answer it. In **API address**, enter the address of that server,
+for example `http://192.0.2.10:5555`. Pasting `…/v2` or `…/v2/bookings` works too.
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+### Event types to follow
 
-## Dashboard
+Leave empty to get all your bookings. Otherwise list the event types to keep, separated by commas:
+their slug, as in the booking link (`cal.com/you/30min` → `30min`), or their numeric id.
 
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
+## Settings of the administrator
+
+| Setting                 | Default | Role                                                         |
+| ----------------------- | ------- | ------------------------------------------------------------ |
+| Read the bookings every | 5 min   | How often Cal.com is asked (one request per 100 bookings).   |
+| Show bookings up to     | 90 days | How far ahead bookings are copied into the Gladys calendar.  |
+| Language of the texts   | French  | Language of the event names and of the texts sent to scenes. |
+
+The **Sync now** action reads every account at once and reports the result.
+
+## In Gladys
+
+Each booking becomes an event of the "Cal.com" calendar:
+
+- **name**: the booking title; a booking still waiting for your confirmation starts with
+  "To confirm ·";
+- **place**: the address, or the video service (Cal Video, Google Meet, Zoom…);
+- **description**: the guest names only.
+
+Cancelled and declined bookings are removed. Bookings that started less than 24 hours ago stay, so a
+long meeting in progress is still shown. The core's own calendar features work on a shared Cal.com
+calendar: the "An event is coming" trigger, "Is an event running" and the chips of the dashboard.
+
+## Dashboard widget
+
+**Cal.com bookings** shows the number of bookings today, whether one is in progress, and the coming
+bookings (8 at most) with their time; a tap shows the place and the guests. Settings: the period
+(today, 7, 14 or 30 days) and the **Sync now** button, which can be hidden.
+
+## Scene triggers
+
+### New Cal.com booking
+
+Someone booked a slot, or moved a booking (Cal.com creates a new booking when it is rescheduled).
+Optional filter: the event type slug. Variables: title, start, minutes until the start, guest,
+place, event type, Gladys user, and **confirmed** (1, or 0 when the booking waits for your
+confirmation).
+
+### Cal.com booking cancelled
+
+A booking still to come was cancelled by the guest or declined by you. Same variables, without
+"confirmed".
+
+### Cal.com booking starting soon
+
+15, 30, 60 or 120 minutes before a confirmed booking. Choose the delay in the trigger; add a second
+trigger for a second delay. Same variables, plus the delay in minutes. A reminder missed for more
+than 5 minutes (Gladys stopped) is not sent late.
+
+## Scene action "Get the next Cal.com booking"
+
+Gives the next booking (optionally of one event type) of the shared calendars: **found** (1 or 0),
+title, start, minutes until the start, guest, place, plus **bookings today** and **booking in
+progress** (1 or 0). Use them in a "condition on variables" block: "if a booking is in progress,
+don't start the vacuum".
+
+## Scene examples
+
+- **Warm welcome**: trigger "Cal.com booking starting soon", 60 minutes, event type `visit` →
+  set the office thermostat to 20 °C.
+- **Open the gate**: trigger "starting soon", 15 minutes → open the gate, send "{{title}} at
+  {{start}}" to your phone.
+- **Booking alert**: trigger "New Cal.com booking" → message "New booking: {{title}}, {{start}}".
+- **Quiet house**: every morning, action "Get the next Cal.com booking", then condition "booking
+  in progress = 0" before starting the robot vacuum.
 
 ## Troubleshooting
 
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+| Message                                          | What to do                                                        |
+| ------------------------------------------------ | ----------------------------------------------------------------- |
+| API key refused by Cal.com (HTTP 401)            | The key was deleted or expired: create a new one.                 |
+| No Cal.com API v2 at this address (HTTP 404)     | Self-hosted: the address is the web app, not the API server.      |
+| The address does not answer like the Cal.com API | Same cause: an HTML page came back.                               |
+| Too many requests (HTTP 429)                     | Another tool uses the same key heavily: wait, or read less often. |
+| Network error                                    | Gladys has no internet access, or the server is down.             |
+
+No scene fires? Check that the "Cal.com" calendar is **shared** in "My calendars". The integration
+logs (Supervision tab) show one line when an account starts failing and one when it works again.
+
+## Limits
+
+- One-way: Gladys never creates, moves or cancels a Cal.com booking.
+- Changes are seen at the next reading (5 minutes by default), not instantly.
+- 1,000 bookings at most in the window, 500 in the Gladys calendar.
+- A booking that goes from "to confirm" to "confirmed" fires no new trigger.
+- The Cal.com API v1 and Calendly are not supported.
+
+## Privacy and security
+
+The API key is stored by Gladys as a secret and only sent to the API address you entered. The
+integration keeps the title, the guest names and the place of each booking; never an e-mail
+address, a phone number nor the answers to the booking questions. In `/data` it only remembers
+booking identifiers, their status and the reminders already sent.
+
+## Credits
+
+Integration by guim31, Apache-2.0 licence. Cal.com is a trademark of Cal.com, Inc.; the API is
+described in its public [API v2 reference](https://cal.com/docs/api-reference/v2/introduction).
