@@ -125,6 +125,7 @@ export function registerHandlers(gladys, deps = {}) {
     // The resync contract of the calendar type: what was missed while
     // disconnected (an account enabled, a calendar switched back on) is only
     // known by re-reading everything.
+    syncer.republishAll();
     schedule();
     startTicker();
     pending = run('Synchronization', () => syncer.syncAll());

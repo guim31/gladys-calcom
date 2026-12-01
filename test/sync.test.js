@@ -41,7 +41,8 @@ test('the accepted and pending bookings become events, the cancelled ones do not
   const [batch] = world.fake.publishedCalendarEvents;
   assert.deepEqual(batch.window, {
     from: new Date(NOW - 24 * 3_600_000).toISOString(),
-    to: new Date(NOW + 90 * 86_400_000).toISOString(),
+    // The prune window reaches the largest horizon (180 days) whatever the setting.
+    to: new Date(NOW - 24 * 3_600_000 + 180 * 86_400_000).toISOString(),
   });
   assert.deepEqual(
     batch.events.map((event) => event.name),
@@ -324,4 +325,60 @@ test('the handlers start without any account', async () => {
   await gladys.connect();
   await app.idle();
   assert.equal(gladys.fake.connectionStatus.connected, true);
+});
+
+test('a booking entering the horizon is not announced as new', async () => {
+  const world = await createWorld({ config: { horizon_days: '30' } });
+  world.calcom.bookings.push(
+    rawBooking({
+      uid: 'farAway000000000000000',
+      start: new Date(NOW + 31 * 86_400_000).toISOString(),
+      end: new Date(NOW + 31 * 86_400_000 + 30 * MINUTE).toISOString(),
+    }),
+  );
+  await world.sync();
+  world.clock.now = NOW + 2 * 86_400_000;
+  await world.sync();
+  assert.deepEqual(world.sceneEvents(TRIGGERS.BOOKING_CREATED), []);
+  assert.ok(
+    world.eventsOf(ALEX).some((event) => event.external_id.endsWith('farAway000000000000000')),
+  );
+  // A real new booking, inside the previous window, still is.
+  world.calcom.bookings.push(
+    rawBooking({
+      uid: 'reallyNew0000000000000',
+      start: new Date(NOW + 5 * 86_400_000).toISOString(),
+      end: new Date(NOW + 5 * 86_400_000 + 30 * MINUTE).toISOString(),
+    }),
+  );
+  await world.sync();
+  assert.equal(world.sceneEvents(TRIGGERS.BOOKING_CREATED).length, 1);
+});
+
+test('a recreated calendar gets its events again, and a reconnection republishes', async () => {
+  const world = await createWorld();
+  world.fake.calendars.length = 0;
+  world.fake.calendarEvents.length = 0;
+  await world.sync();
+  assert.equal(world.eventsOf(ALEX).length, 3);
+  const before = world.fake.publishedCalendarEvents.length;
+  world.app.syncer.republishAll();
+  await world.sync();
+  assert.equal(world.fake.publishedCalendarEvents.length, before + 1);
+});
+
+test('500 events at most, never one starting at the end of the window', async () => {
+  const start = NOW + 86_400_000;
+  const bookings = Array.from({ length: 502 }, (_, index) =>
+    rawBooking({
+      uid: `many${index}`,
+      start: new Date(start + Math.min(index, 499) * MINUTE).toISOString(),
+      end: new Date(start + Math.min(index, 499) * MINUTE + MINUTE).toISOString(),
+    }),
+  );
+  const world = await createWorld({ bookings });
+  const [batch] = world.fake.publishedCalendarEvents;
+  const to = Date.parse(batch.window.to);
+  assert.equal(batch.events.length, 499);
+  assert.ok(batch.events.every((event) => Date.parse(event.start) < to));
 });

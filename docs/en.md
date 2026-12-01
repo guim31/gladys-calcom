@@ -120,7 +120,8 @@ logs (Supervision tab) show one line when an account starts failing and one when
 ## Limits
 
 - One-way: Gladys never creates, moves or cancels a Cal.com booking.
-- Changes are seen at the next reading (5 minutes by default), not instantly.
+- Changes are seen at the next reading (5 minutes by default), not instantly: a booking cancelled
+  a few minutes before its start can still fire its last reminder.
 - 1,000 bookings at most in the window, 500 in the Gladys calendar.
 - A booking that goes from "to confirm" to "confirmed" fires no new trigger.
 - The Cal.com API v1 and Calendly are not supported.

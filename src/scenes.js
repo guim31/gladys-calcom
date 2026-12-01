@@ -70,9 +70,7 @@ export const SCENE_ACTIONS = {
       throw new ActionFailure(NO_SHARED);
     }
     const eventTypes = parseEventTypes(fields?.event_type);
-    const bookings = syncer
-      .sharedBookings()
-      .filter((booking) => isFollowed(booking, eventTypes) && booking.endMs > now);
+    const bookings = syncer.sharedBookings().filter((booking) => isFollowed(booking, eventTypes));
     const { todayCount, inProgress, next } = summary(bookings, now);
     const base = { today_count: todayCount, in_progress: inProgress ? 1 : 0 };
     if (!next) {

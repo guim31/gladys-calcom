@@ -78,17 +78,19 @@ export function snapshotOf(bookings) {
 /**
  * New bookings and cancellations since `previous` (a snapshotOf()), for the
  * bookings still to come. A rescheduling cancels the old booking and creates
- * a new one: only the new one is announced, as a new booking.
+ * a new one: only the new one is announced, as a new booking. A booking
+ * unknown because it was beyond the previous window (`previousTo`: it just
+ * entered the horizon, or the horizon grew) is not news.
  * @returns {{ change: 'created'|'cancelled', booking: object }[]}
  */
-export function diffBookings(previous, bookings, now) {
+export function diffBookings(previous, bookings, now, previousTo = Infinity) {
   const changes = [];
   for (const booking of bookings) {
     if (booking.endMs <= now) {
       continue;
     }
     const before = previous[booking.uid];
-    if (before === undefined && isActive(booking)) {
+    if (before === undefined && isActive(booking) && booking.startMs < previousTo) {
       changes.push({ change: 'created', booking });
     } else if (
       ACTIVE_STATUSES.includes(before) &&

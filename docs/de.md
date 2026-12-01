@@ -130,7 +130,8 @@ beginnt, und eine, wenn es wieder geht.
 ## Grenzen
 
 - Nur in eine Richtung: Gladys legt nie eine Cal.com-Buchung an, verschiebt oder storniert sie.
-- Änderungen werden beim nächsten Lesen gesehen (standardmäßig 5 Minuten), nicht sofort.
+- Änderungen werden beim nächsten Lesen gesehen (standardmäßig 5 Minuten), nicht sofort: Eine kurz
+  vor Beginn abgesagte Buchung kann noch ihre letzte Erinnerung auslösen.
 - Höchstens 1.000 Buchungen im Zeitfenster, 500 im Gladys-Kalender.
 - Eine Buchung, die von „zu bestätigen“ zu „bestätigt“ wechselt, löst nichts Neues aus.
 - Die Cal.com-API v1 und Calendly werden nicht unterstützt.

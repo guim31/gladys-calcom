@@ -65,8 +65,10 @@ export function bookingsContent(syncer, { settings = {}, language = 'en', now })
   const end = new Date(now);
   end.setHours(0, 0, 0, 0);
   end.setDate(end.getDate() + days);
-  const bookings = syncer.sharedBookings().filter((booking) => booking.endMs > now);
-  const { todayCount, inProgress } = summary(bookings, now);
+  const all = syncer.sharedBookings();
+  // Today's count includes the bookings already over.
+  const { todayCount, inProgress } = summary(all, now);
+  const bookings = all.filter((booking) => booking.endMs > now);
 
   const components = [
     { type: 'value', label: text.today, value: todayCount, icon: 'calendar' },

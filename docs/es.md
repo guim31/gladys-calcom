@@ -126,7 +126,8 @@ cuenta empieza a fallar y otra cuando vuelve a funcionar.
 ## Límites
 
 - En un solo sentido: Gladys nunca crea, mueve ni cancela una reserva de Cal.com.
-- Los cambios se ven en la lectura siguiente (5 minutos por defecto), no al instante.
+- Los cambios se ven en la lectura siguiente (5 minutos por defecto), no al instante: una reserva
+  cancelada poco antes de su inicio aún puede desencadenar su último recordatorio.
 - 1000 reservas como máximo en la ventana, 500 en el calendario de Gladys.
 - Una reserva que pasa de «por confirmar» a «confirmada» no desencadena nada nuevo.
 - La API v1 de Cal.com y Calendly no son compatibles.

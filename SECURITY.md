@@ -34,7 +34,10 @@ nothing secret itself: each user's Cal.com API key is kept by Gladys (account fi
 (`https://api.cal.com` by default). It never logs the key. In `/data/state.json` it keeps, per
 user, the identifiers and statuses of the bookings of the window, the reminders already sent and a
 digest of the account; no title, guest, e-mail address or key. Outbound HTTPS only, no listening
-port.
+port. The API address is chosen by each user who enables the integration: an `http://` address
+(self-hosted server on the LAN) sends the key unencrypted, and any address reachable from the
+container can be queried; Gladys administrators who do not trust their household members should
+not install it.
 
 Out of scope: Gladys Assistant itself (see its
 [security policy](https://github.com/GladysAssistant/Gladys/security/policy)), and Cal.com (see

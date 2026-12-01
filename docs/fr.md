@@ -128,7 +128,8 @@ commence à échouer et une quand il remarche.
 ## Limites
 
 - Sens unique : Gladys ne crée, ne déplace ni n'annule jamais une réservation Cal.com.
-- Les changements sont vus à la lecture suivante (5 minutes par défaut), pas instantanément.
+- Les changements sont vus à la lecture suivante (5 minutes par défaut), pas instantanément : une
+  réservation annulée peu avant son début peut encore déclencher son dernier rappel.
 - 1 000 réservations au plus dans la fenêtre, 500 dans le calendrier de Gladys.
 - Une réservation qui passe de « à confirmer » à « confirmée » ne déclenche rien de nouveau.
 - L'API v1 de Cal.com et Calendly ne sont pas pris en charge.

@@ -18,7 +18,7 @@
 import { createHash } from 'node:crypto';
 import { GladysApiError, createLogger } from '@gladysassistant/integration-sdk';
 import { parseAccount } from './config.js';
-import { CalcomError, ERROR_CODES, fetchBookings } from './calcom.js';
+import { CalcomError, ERROR_CODES, MAX_PAGES, PAGE_SIZE, fetchBookings } from './calcom.js';
 import {
   MAX_CHANGES_AT_ONCE,
   diffBookings,
@@ -37,6 +37,9 @@ export const CALENDAR_NAME = 'Cal.com';
 export const CALENDAR_COLOR = '#292929';
 // Bookings already started are kept this long in the window (in progress).
 export const PAST_MS = 24 * 3_600_000;
+// The prune window always reaches the largest horizon offered, so that
+// shortening the horizon removes the events beyond it.
+const PRUNE_MS = 180 * 86_400_000;
 // The core takes 500 events per request.
 const MAX_EVENTS = 500;
 
@@ -125,6 +128,13 @@ export class Syncer {
     });
   }
 
+  /** After a reconnection: toggles may have been missed, publish everything again. */
+  republishAll() {
+    for (const state of this.accounts.values()) {
+      state.publishedHash = null;
+    }
+  }
+
   forget(user) {
     this.accounts.delete(user);
     this.store.set(user, undefined);
@@ -133,7 +143,8 @@ export class Syncer {
   /** The state of one account, created or refreshed. */
   stateFor(account, parsed) {
     const user = account.user.selector;
-    const sig = digest(`${parsed.baseUrl}\n${parsed.apiKey}`);
+    // Tells accounts apart without keeping anything derived from the whole key.
+    const sig = digest(`${parsed.baseUrl}\n${parsed.apiKey.slice(-4)}`);
     let state = this.accounts.get(user);
     if (!state) {
       const saved = this.store.get(user) ?? {};
@@ -142,6 +153,7 @@ export class Syncer {
         calendarId: this.gladys.externalId(`${user}:bookings`),
         sig: saved.sig ?? null,
         snapshot: saved.snapshot && typeof saved.snapshot === 'object' ? saved.snapshot : null,
+        snapshotTo: Number.isFinite(saved.snapshotTo) ? saved.snapshotTo : null,
         sent: new Set(Array.isArray(saved.sent) ? saved.sent : []),
         bookings: [],
         lastError: null,
@@ -156,6 +168,7 @@ export class Syncer {
       // Another account (key or address changed): its bookings are not news.
       state.sig = sig;
       state.snapshot = null;
+      state.snapshotTo = null;
       state.sent = new Set();
       state.bookings = [];
       state.publishedHash = null;
@@ -202,11 +215,22 @@ export class Syncer {
     this.succeeded(state);
     state.bookings = bookings;
     logger.debug(`${bookings.length} booking(s) read for ${state.user}`);
+    if (bookings.length >= PAGE_SIZE * MAX_PAGES) {
+      this.problems.fail(
+        `cap:${state.user}`,
+        `${state.user}: more than ${bookings.length} bookings in the window, the next ones are left out`,
+      );
+    } else {
+      this.problems.recover(`cap:${state.user}`);
+    }
 
     if (state.snapshot && state.shared) {
-      const changes = diffBookings(state.snapshot, bookings, now).filter((change) =>
-        isFollowed(change.booking, state.parsed.eventTypes),
-      );
+      const changes = diffBookings(
+        state.snapshot,
+        bookings,
+        now,
+        state.snapshotTo ?? Infinity,
+      ).filter((change) => isFollowed(change.booking, state.parsed.eventTypes));
       if (changes.length > MAX_CHANGES_AT_ONCE) {
         logger.info(
           `${changes.length} booking changes at once for ${state.user}: no scene fired (restored or switched account)`,
@@ -218,6 +242,7 @@ export class Syncer {
       }
     }
     state.snapshot = snapshotOf(bookings);
+    state.snapshotTo = to;
     const known = new Set(bookings.map((booking) => booking.uid));
     state.sent = new Set(
       [...state.sent].filter((key) => known.has(key.slice(0, key.lastIndexOf(':')))),
@@ -225,6 +250,8 @@ export class Syncer {
     this.persist(state);
 
     if (!calendar) {
+      // A new (or recreated) calendar is empty: everything goes again.
+      state.publishedHash = null;
       try {
         await this.write(() =>
           this.gladys.publishCalendars(state.user, [
@@ -264,11 +291,14 @@ export class Syncer {
     const language = this.getConfig().language;
     const eventId = (uid) => this.gladys.externalId(`${state.user}:booking:${uid}`);
     let kept = this.calendarBookings(state);
-    let windowEnd = to;
+    let windowEnd = Math.max(to, from + PRUNE_MS);
     if (kept.length > MAX_EVENTS) {
       // Sorted by start: the window stops at the first booking left out.
+      // Bookings starting with the first one left out go too: the core
+      // refuses an event that does not start before the end of the window.
       windowEnd = kept[MAX_EVENTS].startMs;
-      kept = kept.slice(0, MAX_EVENTS);
+      kept = kept.slice(0, MAX_EVENTS).filter((booking) => booking.startMs < windowEnd);
+      logger.debug(`${state.user}: only the first ${kept.length} bookings go to the calendar`);
     }
     const events = kept.map((booking) => toGladysEvent(booking, eventId, language));
     const hash = digest(JSON.stringify(events));
@@ -318,6 +348,7 @@ export class Syncer {
     this.store.set(state.user, {
       sig: state.sig,
       snapshot: state.snapshot,
+      snapshotTo: state.snapshotTo,
       sent: [...state.sent],
     });
   }
