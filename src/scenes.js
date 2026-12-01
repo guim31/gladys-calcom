@@ -1,41 +1,98 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene triggers and actions (manifest `scene_triggers` / `scene_actions`).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// The core already offers "an event is coming" on any shared calendar, by
+// title. What the integration adds, from the bookings themselves:
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
+//   - `booking_created`: someone booked (or rescheduled) a slot;
+//   - `booking_cancelled`: a booking still to come was cancelled or declined;
+//   - `booking_starting_soon`: 15, 30, 60 or 120 minutes before an accepted
+//     booking, with the guest and the place (heat the office, open the gate);
+//   - action `next_booking`: the next booking, today's count and whether one
+//     is in progress, for the conditions of a scene. Numbers, not booleans:
+//     the core's "condition on variables" compares strictly.
 //
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Like the core's calendar scenes, only SHARED calendars are involved: a
+// scene is household business, a private calendar stays private.
 // -----------------------------------------------------------------------------
 
-import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { ActionFailure, TEXT, allLanguages, pick } from './i18n.js';
+import { formatStart, minutesUntil } from './format.js';
+import { isFollowed, summary } from './bookings.js';
+import { parseEventTypes } from './config.js';
 
-const logger = createLogger({ name: 'scenes' });
+export const TRIGGERS = {
+  BOOKING_CREATED: 'booking_created',
+  BOOKING_CANCELLED: 'booking_cancelled',
+  BOOKING_STARTING_SOON: 'booking_starting_soon',
+};
+
+export const SCENE_TRIGGER_KEYS = Object.values(TRIGGERS);
+
+const cap = (text) => String(text ?? '').slice(0, 1000);
+
+/** The variables every booking trigger carries. */
+export function bookingData(booking, { language, now, user }) {
+  return {
+    title: cap(booking.title || pick(TEXT, language).untitled),
+    start: formatStart(booking, language),
+    minutes_until: minutesUntil(booking, now),
+    attendee: cap(booking.attendees.join(', ')),
+    location: cap(booking.location),
+    event_type: cap(booking.eventTypeSlug),
+    user: cap(user),
+  };
+}
+
+/** The data of a `booking_created` / `booking_cancelled` event. */
+export function changeData(change, context) {
+  const data = bookingData(change.booking, context);
+  if (change.change === 'created') {
+    data.confirmed = change.booking.status === 'accepted' ? 1 : 0;
+  }
+  return data;
+}
+
+/** The data of a `booking_starting_soon` event. */
+export function reminderData({ booking, minutes }, context) {
+  return { ...bookingData(booking, context), minutes };
+}
+
+const NO_SHARED = allLanguages((language) => pick(TEXT, language).noSharedCalendar);
 
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  /**
+   * @param {{ syncer: import('./syncer.js').Syncer, config: object, now: number }} context
+   * @param {{ event_type?: string }} fields
+   */
+  async next_booking({ syncer, config, now }, fields) {
+    if (syncer.sharedAccounts().length === 0) {
+      throw new ActionFailure(NO_SHARED);
+    }
+    const eventTypes = parseEventTypes(fields?.event_type);
+    const bookings = syncer.sharedBookings().filter((booking) => isFollowed(booking, eventTypes));
+    const { todayCount, inProgress, next } = summary(bookings, now);
+    const base = { today_count: todayCount, in_progress: inProgress ? 1 : 0 };
+    if (!next) {
+      return {
+        found: 0,
+        title: '',
+        start: '',
+        minutes_until: -1,
+        attendee: '',
+        location: '',
+        ...base,
+      };
+    }
+    const data = bookingData(next, { language: config.language, now, user: '' });
+    return {
+      found: 1,
+      title: data.title,
+      start: data.start,
+      minutes_until: data.minutes_until,
+      attendee: data.attendee,
+      location: data.location,
+      ...base,
+    };
   },
 };

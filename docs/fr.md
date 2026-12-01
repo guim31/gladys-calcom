@@ -1,67 +1,147 @@
-# Template de démonstration
+# Cal.com
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Vos réservations [Cal.com](https://cal.com) dans Gladys : elles s'affichent dans le calendrier de
+Gladys et sur un widget du tableau de bord, et elles déclenchent des scènes — chauffer le bureau
+30 minutes avant une visite, éclairer l'entrée, ouvrir le portail, ou recevoir un message quand un
+client réserve ou annule.
 
-## Ce que vous obtenez
+Fonctionne avec Cal.com en ligne et avec un Cal.com auto-hébergé qui fait tourner son serveur d'API
+v2. Calendly n'est pas couvert.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+> Développée sans vrai compte Cal.com : vos retours sont les bienvenus sur le
+> [forum Gladys](https://community.gladysassistant.com/). Sans lien avec Cal.com, Inc.
 
-## Configuration
+## Ce qu'il faut
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+- Gladys Assistant 5.2.0 ou plus récent.
+- Un compte Cal.com et une clé API : dans Cal.com, **Paramètres → Développeur → Clés API →
+  Ajouter**.
+- Un accès à Internet pour Gladys (l'intégration parle à `api.cal.com`).
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+## Installer et connecter votre compte
 
-## Actions
+1. Dans Gladys, **Intégrations → Installer depuis GitHub**, adresse
+   `https://github.com/guim31/gladys-calcom`.
+2. Sur la page de l'intégration, dans **Mes calendriers**, collez votre clé API puis cliquez sur
+   **Activer**.
+3. Vos réservations arrivent en quelques secondes dans un calendrier **privé** nommé « Cal.com ».
+4. Pour vous en servir dans les scènes et sur le tableau de bord, **partagez** ce calendrier avec le
+   foyer (interrupteur dans « Mes calendriers »). Un calendrier privé reste à vous : aucune scène,
+   aucun widget ne le voit.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+Chaque membre du foyer peut connecter son propre compte Cal.com de la même façon.
 
-## Scènes
+### Cal.com auto-hébergé
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+L'API v2 est un serveur à part (le service `calcom-api` du fichier Docker Compose de Cal.com) :
+l'image de l'application web n'y répond pas. Dans **Adresse de l'API**, saisissez l'adresse de ce
+serveur, par exemple `http://192.0.2.10:5555`. Coller `…/v2` ou `…/v2/bookings` fonctionne aussi.
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+### Types d'événement suivis
 
-## Tableau de bord
+Laissez vide pour recevoir toutes vos réservations. Sinon, listez les types d'événement à garder,
+séparés par des virgules : leur slug, comme dans le lien de réservation (`cal.com/vous/30min` →
+`30min`), ou leur identifiant numérique.
 
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
+## Réglages de l'administrateur
+
+| Réglage                           | Défaut   | Rôle                                                          |
+| --------------------------------- | -------- | ------------------------------------------------------------- |
+| Lire les réservations toutes les  | 5 min    | Fréquence d'interrogation (une requête par 100 réservations). |
+| Afficher les réservations jusqu'à | 90 jours | Jusqu'où les réservations sont copiées dans Gladys.           |
+| Langue des textes                 | Français | Langue des noms d'événements et des textes des scènes.        |
+
+L'action **Synchroniser maintenant** relit tous les comptes d'un coup et affiche le résultat.
+
+## Dans Gladys
+
+Chaque réservation devient un événement du calendrier « Cal.com » :
+
+- **nom** : le titre de la réservation ; une réservation qui attend votre confirmation commence par
+  « À confirmer · » ;
+- **lieu** : l'adresse, ou le service de visio (Cal Video, Google Meet, Zoom…) ;
+- **description** : le nom des invités, rien de plus.
+
+Les réservations annulées ou refusées disparaissent. Celles commencées depuis moins de 24 heures
+restent, pour qu'une longue réunion en cours s'affiche encore. Les fonctions de calendrier du cœur
+marchent sur un calendrier Cal.com partagé : le déclencheur « Un événement arrive », « Un événement
+est-il en cours » et les pastilles du tableau de bord.
+
+## Widget du tableau de bord
+
+**Réservations Cal.com** affiche le nombre de réservations du jour, s'il y en a une en cours, et les
+prochaines (8 au plus) avec leur horaire ; un appui montre le lieu et les invités. Réglages : la
+période (aujourd'hui, 7, 14 ou 30 jours) et le bouton **Synchroniser**, que l'on peut masquer.
+
+## Déclencheurs de scène
+
+### Nouvelle réservation Cal.com
+
+Quelqu'un a réservé un créneau, ou déplacé une réservation (Cal.com crée une nouvelle réservation
+quand on la déplace). Filtre facultatif : le slug du type d'événement. Variables : titre, début,
+minutes avant le début, invité, lieu, type d'événement, utilisateur Gladys, et **confirmée** (1, ou
+0 quand la réservation attend votre confirmation).
+
+### Réservation Cal.com annulée
+
+Une réservation à venir a été annulée par l'invité ou refusée par vous. Mêmes variables, sans
+« confirmée ».
+
+### Réservation Cal.com bientôt
+
+15, 30, 60 ou 120 minutes avant une réservation confirmée. Choisissez le délai dans le déclencheur ;
+ajoutez un second déclencheur pour un second délai. Mêmes variables, plus le délai en minutes. Un
+rappel manqué de plus de 5 minutes (Gladys arrêté) n'est pas envoyé en retard.
+
+## Action de scène « Obtenir la prochaine réservation Cal.com »
+
+Donne la prochaine réservation (d'un type d'événement, si vous le précisez) des calendriers
+partagés : **trouvée** (1 ou 0), titre, début, minutes avant le début, invité, lieu, plus les
+**réservations du jour** et **réservation en cours** (1 ou 0). Utilisez-les dans un bloc
+« condition sur des variables » : « si une réservation est en cours, ne pas lancer l'aspirateur ».
+
+## Exemples de scènes
+
+- **Accueil au chaud** : déclencheur « Réservation Cal.com bientôt », 60 minutes, type `visite` →
+  thermostat du bureau à 20 °C.
+- **Ouvrir le portail** : déclencheur « bientôt », 15 minutes → ouvrir le portail, envoyer
+  « {{title}} à {{start}} » sur votre téléphone.
+- **Alerte réservation** : déclencheur « Nouvelle réservation Cal.com » → message « Nouvelle
+  réservation : {{title}}, {{start}} ».
+- **Maison calme** : chaque matin, action « Obtenir la prochaine réservation Cal.com », puis
+  condition « réservation en cours = 0 » avant de lancer l'aspirateur robot.
 
 ## Dépannage
 
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+| Message                                            | Que faire                                                                       |
+| -------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Clé API refusée par Cal.com (HTTP 401)             | La clé a été supprimée ou a expiré : créez-en une nouvelle.                     |
+| Pas d'API v2 de Cal.com à cette adresse (HTTP 404) | Auto-hébergé : l'adresse est celle de l'app web, pas de l'API.                  |
+| L'adresse ne répond pas comme l'API de Cal.com     | Même cause : une page HTML est revenue.                                         |
+| Trop de requêtes (HTTP 429)                        | Un autre outil utilise beaucoup la même clé : attendez, ou lisez moins souvent. |
+| Erreur réseau                                      | Gladys n'a pas accès à Internet, ou le serveur est arrêté.                      |
+
+Aucune scène ne se déclenche ? Vérifiez que le calendrier « Cal.com » est **partagé** dans « Mes
+calendriers ». Les logs de l'intégration (onglet Supervision) écrivent une ligne quand un compte
+commence à échouer et une quand il remarche.
+
+## Limites
+
+- Sens unique : Gladys ne crée, ne déplace ni n'annule jamais une réservation Cal.com.
+- Les changements sont vus à la lecture suivante (5 minutes par défaut), pas instantanément : une
+  réservation annulée peu avant son début peut encore déclencher son dernier rappel.
+- 1 000 réservations au plus dans la fenêtre, 500 dans le calendrier de Gladys.
+- Une réservation qui passe de « à confirmer » à « confirmée » ne déclenche rien de nouveau.
+- L'API v1 de Cal.com et Calendly ne sont pas pris en charge.
+
+## Vie privée et sécurité
+
+La clé API est stockée par Gladys comme un secret et n'est envoyée qu'à l'adresse d'API saisie.
+L'intégration garde le titre, le nom des invités et le lieu de chaque réservation ; jamais une
+adresse e-mail, un numéro de téléphone ni les réponses aux questions de réservation. Dans `/data`,
+elle ne retient que les identifiants des réservations, leur statut et les rappels déjà envoyés.
+
+## Crédits
+
+Intégration de guim31, licence Apache-2.0. Cal.com est une marque de Cal.com, Inc. ; l'API est
+décrite dans sa [référence publique de l'API v2](https://cal.com/docs/api-reference/v2/introduction).

@@ -1,177 +1,886 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "calendar",
+  "name": "Cal.com",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Your Cal.com bookings in the Gladys calendar, with scenes before each appointment.",
+    "fr": "Vos réservations Cal.com dans le calendrier Gladys, avec des scènes avant chaque rendez-vous.",
+    "de": "Deine Cal.com-Buchungen im Gladys-Kalender, mit Szenen vor jedem Termin.",
+    "es": "Sus reservas de Cal.com en el calendario de Gladys, con escenas antes de cada cita."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "docker_image": "ghcr.io/guim31/gladys-calcom:1.0.0",
+  "gladys_version": ">=5.2.0",
+  "cover_image": "https://raw.githubusercontent.com/guim31/gladys-calcom/main/cover.png",
+  "categories": ["services"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
-      "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+      "label": {
+        "en": "How it works",
+        "fr": "Fonctionnement",
+        "de": "So funktioniert es",
+        "es": "Funcionamiento"
       },
-      "links": [
+      "description": {
+        "en": "Each user enters their own Cal.com API key in \"My calendars\" below, then shares the Cal.com calendar with the household to use it in scenes and on the dashboard. These settings apply to everyone.",
+        "fr": "Chaque utilisateur saisit sa propre clé API Cal.com dans « Mes calendriers » ci-dessous, puis partage le calendrier Cal.com avec le foyer pour s'en servir dans les scènes et sur le tableau de bord. Ces réglages valent pour tous.",
+        "de": "Jeder Benutzer gibt unten unter „Meine Kalender“ seinen eigenen Cal.com-API-Schlüssel ein und teilt dann den Cal.com-Kalender mit dem Haushalt, um ihn in Szenen und auf dem Dashboard zu nutzen. Diese Einstellungen gelten für alle.",
+        "es": "Cada usuario introduce su propia clave API de Cal.com en «Mis calendarios» abajo; al compartir el calendario de Cal.com con el hogar, puede usarlo en escenas y en el panel. Estos ajustes valen para todos."
+      }
+    },
+    {
+      "key": "refresh_minutes",
+      "type": "select",
+      "label": {
+        "en": "Read the bookings every",
+        "fr": "Lire les réservations toutes les",
+        "de": "Buchungen lesen alle",
+        "es": "Leer las reservas cada"
+      },
+      "description": {
+        "en": "One request per user and per 100 bookings: far below the Cal.com limit of 120 requests per minute.",
+        "fr": "Une requête par utilisateur et par tranche de 100 réservations : très en dessous de la limite Cal.com de 120 requêtes par minute.",
+        "de": "Eine Anfrage pro Benutzer und pro 100 Buchungen: weit unter dem Cal.com-Limit von 120 Anfragen pro Minute.",
+        "es": "Una solicitud por usuario y por cada 100 reservas: muy por debajo del límite de Cal.com de 120 solicitudes por minuto."
+      },
+      "default": "5",
+      "options": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "value": "5",
+          "label": {
+            "en": "5 minutes",
+            "fr": "5 minutes",
+            "de": "5 Minuten",
+            "es": "5 minutos"
+          }
+        },
+        {
+          "value": "10",
+          "label": {
+            "en": "10 minutes",
+            "fr": "10 minutes",
+            "de": "10 Minuten",
+            "es": "10 minutos"
+          }
+        },
+        {
+          "value": "15",
+          "label": {
+            "en": "15 minutes",
+            "fr": "15 minutes",
+            "de": "15 Minuten",
+            "es": "15 minutos"
+          }
+        },
+        {
+          "value": "30",
+          "label": {
+            "en": "30 minutes",
+            "fr": "30 minutes",
+            "de": "30 Minuten",
+            "es": "30 minutos"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "horizon_days",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
+      "label": {
+        "en": "Show bookings up to",
+        "fr": "Afficher les réservations jusqu'à",
+        "de": "Buchungen anzeigen bis",
+        "es": "Mostrar las reservas hasta"
+      },
+      "default": "90",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "30",
+          "label": {
+            "en": "30 days ahead",
+            "fr": "30 jours à l'avance",
+            "de": "30 Tage im Voraus",
+            "es": "30 días por delante"
+          }
+        },
+        {
+          "value": "90",
+          "label": {
+            "en": "90 days ahead",
+            "fr": "90 jours à l'avance",
+            "de": "90 Tage im Voraus",
+            "es": "90 días por delante"
+          }
+        },
+        {
+          "value": "180",
+          "label": {
+            "en": "180 days ahead",
+            "fr": "180 jours à l'avance",
+            "de": "180 Tage im Voraus",
+            "es": "180 días por delante"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "language",
+      "type": "select",
+      "label": {
+        "en": "Language of the texts",
+        "fr": "Langue des textes",
+        "de": "Sprache der Texte",
+        "es": "Idioma de los textos"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "description": {
+        "en": "Used for the event names and the texts sent to the scenes.",
+        "fr": "Utilisée pour les noms d'événements et les textes envoyés aux scènes.",
+        "de": "Für die Terminnamen und die an die Szenen gesendeten Texte.",
+        "es": "Se usa para los nombres de los eventos y los textos enviados a las escenas."
+      },
+      "default": "fr",
+      "options": [
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais",
+            "de": "Englisch",
+            "es": "Inglés"
+          }
+        },
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français",
+            "de": "Französisch",
+            "es": "Francés"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand",
+            "de": "Deutsch",
+            "es": "Alemán"
+          }
+        },
+        {
+          "value": "es",
+          "label": {
+            "en": "Spanish",
+            "fr": "Espagnol",
+            "de": "Spanisch",
+            "es": "Español"
+          }
+        }
+      ]
+    }
+  ],
+  "account_schema": [
+    {
+      "key": "intro",
+      "type": "section",
+      "label": {
+        "en": "Your Cal.com account",
+        "fr": "Votre compte Cal.com",
+        "de": "Dein Cal.com-Konto",
+        "es": "Su cuenta de Cal.com"
+      },
+      "description": {
+        "en": "Create an API key in Cal.com: Settings → Developer → API keys. Your bookings go into a private \"Cal.com\" calendar: share it with the household below to use it in scenes and on the dashboard. Only the title, the guest names and the place are kept.",
+        "fr": "Créez une clé API dans Cal.com : Paramètres → Développeur → Clés API. Vos réservations arrivent dans un calendrier privé « Cal.com » : partagez-le avec le foyer ci-dessous pour l'utiliser dans les scènes et sur le tableau de bord. Seuls le titre, le nom des invités et le lieu sont gardés.",
+        "de": "Erstelle in Cal.com einen API-Schlüssel: Einstellungen → Entwickler → API-Schlüssel. Deine Buchungen landen in einem privaten Kalender „Cal.com“: Teile ihn unten mit dem Haushalt, um ihn in Szenen und auf dem Dashboard zu nutzen. Nur Titel, Namen der Gäste und Ort werden behalten.",
+        "es": "Cree una clave API en Cal.com: Ajustes → Desarrollador → Claves API. Sus reservas llegan a un calendario privado «Cal.com»: compártalo con el hogar abajo para usarlo en escenas y en el panel. Solo se guardan el título, el nombre de los invitados y el lugar."
+      }
+    },
+    {
+      "key": "api_key",
+      "type": "secret",
+      "required": true,
+      "label": {
+        "en": "API key",
+        "fr": "Clé API",
+        "de": "API-Schlüssel",
+        "es": "Clave API"
+      },
+      "placeholder": {
+        "en": "cal_live_…",
+        "fr": "cal_live_…",
+        "de": "cal_live_…",
+        "es": "cal_live_…"
+      }
+    },
+    {
+      "key": "base_url",
+      "type": "string",
+      "default": "https://api.cal.com",
+      "label": {
+        "en": "API address",
+        "fr": "Adresse de l'API",
+        "de": "API-Adresse",
+        "es": "Dirección de la API"
+      },
+      "description": {
+        "en": "Keep https://api.cal.com for Cal.com cloud. Self-hosted: the address of your API v2 server (the calcom-api service), not of the web app.",
+        "fr": "Gardez https://api.cal.com pour Cal.com en ligne. Auto-hébergé : l'adresse de votre serveur d'API v2 (service calcom-api), pas celle de l'application web.",
+        "de": "Behalte https://api.cal.com für die Cal.com-Cloud. Selbst gehostet: die Adresse deines API-v2-Servers (Dienst calcom-api), nicht die der Web-App.",
+        "es": "Mantenga https://api.cal.com para Cal.com en la nube. Autoalojado: la dirección de su servidor de API v2 (servicio calcom-api), no la de la aplicación web."
+      },
+      "placeholder": {
+        "en": "https://api.cal.com",
+        "fr": "https://api.cal.com",
+        "de": "https://api.cal.com",
+        "es": "https://api.cal.com"
+      }
+    },
+    {
+      "key": "event_types",
+      "type": "string",
+      "label": {
+        "en": "Event types to follow",
+        "fr": "Types d'événement suivis",
+        "de": "Verfolgte Ereignistypen",
+        "es": "Tipos de evento seguidos"
+      },
+      "description": {
+        "en": "Slugs or ids of event types, separated by commas. Empty: all your bookings.",
+        "fr": "Slugs ou identifiants de types d'événement, séparés par des virgules. Vide : toutes vos réservations.",
+        "de": "Slugs oder IDs von Ereignistypen, durch Kommas getrennt. Leer: alle deine Buchungen.",
+        "es": "Slugs o identificadores de tipos de evento, separados por comas. Vacío: todas sus reservas."
+      },
+      "placeholder": {
+        "en": "e.g. 30min, visit",
+        "fr": "ex. 30min, visite",
+        "de": "z. B. 30min, besuch",
+        "es": "p. ej. 30min, visita"
+      }
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "sync_now",
+      "label": {
+        "en": "Sync now",
+        "fr": "Synchroniser maintenant",
+        "de": "Jetzt synchronisieren",
+        "es": "Sincronizar ahora"
+      },
+      "timeout_seconds": 120
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "booking_created",
+      "label": {
+        "en": "New Cal.com booking",
+        "fr": "Nouvelle réservation Cal.com",
+        "de": "Neue Cal.com-Buchung",
+        "es": "Nueva reserva de Cal.com"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "Someone booked or rescheduled a slot in a shared Cal.com calendar.",
+        "fr": "Quelqu'un a réservé ou déplacé un créneau dans un calendrier Cal.com partagé.",
+        "de": "Jemand hat einen Termin in einem geteilten Cal.com-Kalender gebucht oder verschoben.",
+        "es": "Alguien ha reservado o reprogramado una cita en un calendario de Cal.com compartido."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          },
+          "description": {
+            "en": "Slug of a Cal.com event type, as in its link (cal.com/you/<slug>). Empty: any.",
+            "fr": "Slug d'un type d'événement Cal.com, comme dans son lien (cal.com/vous/<slug>). Vide : tous.",
+            "de": "Slug eines Cal.com-Ereignistyps, wie in seinem Link (cal.com/du/<slug>). Leer: alle.",
+            "es": "Slug de un tipo de evento de Cal.com, como en su enlace (cal.com/usted/<slug>). Vacío: todos."
+          },
+          "placeholder": {
+            "en": "e.g. 30min",
+            "fr": "ex. 30min",
+            "de": "z. B. 30min",
+            "es": "p. ej. 30min"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "title",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Title",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Título"
+          }
+        },
+        {
+          "key": "start",
+          "type": "string",
+          "label": {
+            "en": "Start",
+            "fr": "Début",
+            "de": "Beginn",
+            "es": "Inicio"
+          }
+        },
+        {
+          "key": "minutes_until",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the start",
+            "fr": "Minutes avant le début",
+            "de": "Minuten bis zum Beginn",
+            "es": "Minutos hasta el inicio"
+          }
+        },
+        {
+          "key": "attendee",
+          "type": "string",
+          "label": {
+            "en": "Guest",
+            "fr": "Invité",
+            "de": "Gast",
+            "es": "Invitado"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          }
+        },
+        {
+          "key": "user",
+          "type": "string",
+          "label": {
+            "en": "Gladys user",
+            "fr": "Utilisateur Gladys",
+            "de": "Gladys-Benutzer",
+            "es": "Usuario de Gladys"
+          }
+        },
+        {
+          "key": "confirmed",
+          "type": "number",
+          "label": {
+            "en": "Confirmed (1 yes, 0 to confirm)",
+            "fr": "Confirmée (1 oui, 0 à confirmer)",
+            "de": "Bestätigt (1 ja, 0 zu bestätigen)",
+            "es": "Confirmada (1 sí, 0 por confirmar)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "booking_cancelled",
+      "label": {
+        "en": "Cal.com booking cancelled",
+        "fr": "Réservation Cal.com annulée",
+        "de": "Cal.com-Buchung abgesagt",
+        "es": "Reserva de Cal.com cancelada"
+      },
+      "description": {
+        "en": "A booking still to come was cancelled or declined in a shared Cal.com calendar.",
+        "fr": "Une réservation à venir a été annulée ou refusée dans un calendrier Cal.com partagé.",
+        "de": "Eine kommende Buchung wurde in einem geteilten Cal.com-Kalender abgesagt oder abgelehnt.",
+        "es": "Una reserva próxima se ha cancelado o rechazado en un calendario de Cal.com compartido."
+      },
+      "fields": [
+        {
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          },
+          "description": {
+            "en": "Slug of a Cal.com event type, as in its link (cal.com/you/<slug>). Empty: any.",
+            "fr": "Slug d'un type d'événement Cal.com, comme dans son lien (cal.com/vous/<slug>). Vide : tous.",
+            "de": "Slug eines Cal.com-Ereignistyps, wie in seinem Link (cal.com/du/<slug>). Leer: alle.",
+            "es": "Slug de un tipo de evento de Cal.com, como en su enlace (cal.com/usted/<slug>). Vacío: todos."
+          },
+          "placeholder": {
+            "en": "e.g. 30min",
+            "fr": "ex. 30min",
+            "de": "z. B. 30min",
+            "es": "p. ej. 30min"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Título"
+          }
+        },
+        {
+          "key": "start",
+          "type": "string",
+          "label": {
+            "en": "Start",
+            "fr": "Début",
+            "de": "Beginn",
+            "es": "Inicio"
+          }
+        },
+        {
+          "key": "minutes_until",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the start",
+            "fr": "Minutes avant le début",
+            "de": "Minuten bis zum Beginn",
+            "es": "Minutos hasta el inicio"
+          }
+        },
+        {
+          "key": "attendee",
+          "type": "string",
+          "label": {
+            "en": "Guest",
+            "fr": "Invité",
+            "de": "Gast",
+            "es": "Invitado"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          }
+        },
+        {
+          "key": "user",
+          "type": "string",
+          "label": {
+            "en": "Gladys user",
+            "fr": "Utilisateur Gladys",
+            "de": "Gladys-Benutzer",
+            "es": "Usuario de Gladys"
+          }
+        }
+      ]
+    },
+    {
+      "key": "booking_starting_soon",
+      "label": {
+        "en": "Cal.com booking starting soon",
+        "fr": "Réservation Cal.com bientôt",
+        "de": "Cal.com-Buchung beginnt bald",
+        "es": "Reserva de Cal.com próxima"
+      },
+      "description": {
+        "en": "Some time before a confirmed booking of a shared Cal.com calendar: heat, light or open before the visit.",
+        "fr": "Quelque temps avant une réservation confirmée d'un calendrier Cal.com partagé : chauffer, éclairer ou ouvrir avant la visite.",
+        "de": "Einige Zeit vor einer bestätigten Buchung eines geteilten Cal.com-Kalenders: vor dem Besuch heizen, beleuchten oder öffnen.",
+        "es": "Un tiempo antes de una reserva confirmada de un calendario de Cal.com compartido: calentar, iluminar o abrir antes de la visita."
+      },
+      "fields": [
+        {
+          "key": "minutes",
+          "type": "select",
+          "required": true,
+          "label": {
+            "en": "When",
+            "fr": "Quand",
+            "de": "Wann",
+            "es": "Cuándo"
+          },
+          "options": [
+            {
+              "value": "15",
+              "label": {
+                "en": "15 minutes before",
+                "fr": "15 minutes avant",
+                "de": "15 Minuten vorher",
+                "es": "15 minutos antes"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 minutes before",
+                "fr": "30 minutes avant",
+                "de": "30 Minuten vorher",
+                "es": "30 minutos antes"
+              }
+            },
+            {
+              "value": "60",
+              "label": {
+                "en": "1 hour before",
+                "fr": "1 heure avant",
+                "de": "1 Stunde vorher",
+                "es": "1 hora antes"
+              }
+            },
+            {
+              "value": "120",
+              "label": {
+                "en": "2 hours before",
+                "fr": "2 heures avant",
+                "de": "2 Stunden vorher",
+                "es": "2 horas antes"
+              }
+            }
+          ]
+        },
+        {
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          },
+          "description": {
+            "en": "Slug of a Cal.com event type, as in its link (cal.com/you/<slug>). Empty: any.",
+            "fr": "Slug d'un type d'événement Cal.com, comme dans son lien (cal.com/vous/<slug>). Vide : tous.",
+            "de": "Slug eines Cal.com-Ereignistyps, wie in seinem Link (cal.com/du/<slug>). Leer: alle.",
+            "es": "Slug de un tipo de evento de Cal.com, como en su enlace (cal.com/usted/<slug>). Vacío: todos."
+          },
+          "placeholder": {
+            "en": "e.g. 30min",
+            "fr": "ex. 30min",
+            "de": "z. B. 30min",
+            "es": "p. ej. 30min"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Título"
+          }
+        },
+        {
+          "key": "start",
+          "type": "string",
+          "label": {
+            "en": "Start",
+            "fr": "Début",
+            "de": "Beginn",
+            "es": "Inicio"
+          }
+        },
+        {
+          "key": "minutes_until",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the start",
+            "fr": "Minutes avant le début",
+            "de": "Minuten bis zum Beginn",
+            "es": "Minutos hasta el inicio"
+          }
+        },
+        {
+          "key": "attendee",
+          "type": "string",
+          "label": {
+            "en": "Guest",
+            "fr": "Invité",
+            "de": "Gast",
+            "es": "Invitado"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          }
+        },
+        {
+          "key": "user",
+          "type": "string",
+          "label": {
+            "en": "Gladys user",
+            "fr": "Utilisateur Gladys",
+            "de": "Gladys-Benutzer",
+            "es": "Usuario de Gladys"
+          }
+        },
+        {
+          "key": "minutes",
+          "type": "string",
+          "label": {
+            "en": "Minutes before",
+            "fr": "Minutes avant",
+            "de": "Minuten vorher",
+            "es": "Minutos antes"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "next_booking",
+      "label": {
+        "en": "Get the next Cal.com booking",
+        "fr": "Obtenir la prochaine réservation Cal.com",
+        "de": "Nächste Cal.com-Buchung abrufen",
+        "es": "Obtener la próxima reserva de Cal.com"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "The next booking of the shared Cal.com calendars, today's count and whether one is in progress.",
+        "fr": "La prochaine réservation des calendriers Cal.com partagés, le nombre du jour et si l'une est en cours.",
+        "de": "Die nächste Buchung der geteilten Cal.com-Kalender, die Anzahl von heute und ob eine läuft.",
+        "es": "La próxima reserva de los calendarios de Cal.com compartidos, el número de hoy y si hay una en curso."
+      },
+      "timeout_seconds": 10,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "key": "event_type",
+          "type": "string",
+          "label": {
+            "en": "Event type",
+            "fr": "Type d'événement",
+            "de": "Ereignistyp",
+            "es": "Tipo de evento"
+          },
+          "description": {
+            "en": "Slug of a Cal.com event type, as in its link (cal.com/you/<slug>). Empty: any.",
+            "fr": "Slug d'un type d'événement Cal.com, comme dans son lien (cal.com/vous/<slug>). Vide : tous.",
+            "de": "Slug eines Cal.com-Ereignistyps, wie in seinem Link (cal.com/du/<slug>). Leer: alle.",
+            "es": "Slug de un tipo de evento de Cal.com, como en su enlace (cal.com/usted/<slug>). Vacío: todos."
+          },
+          "placeholder": {
+            "en": "e.g. 30min",
+            "fr": "ex. 30min",
+            "de": "z. B. 30min",
+            "es": "p. ej. 30min"
+          }
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "key": "found",
+          "type": "number",
+          "label": {
+            "en": "Booking found (1 yes, 0 no)",
+            "fr": "Réservation trouvée (1 oui, 0 non)",
+            "de": "Buchung gefunden (1 ja, 0 nein)",
+            "es": "Reserva encontrada (1 sí, 0 no)"
+          }
+        },
+        {
+          "key": "title",
+          "type": "string",
+          "label": {
+            "en": "Title",
+            "fr": "Titre",
+            "de": "Titel",
+            "es": "Título"
+          }
+        },
+        {
+          "key": "start",
+          "type": "string",
+          "label": {
+            "en": "Start",
+            "fr": "Début",
+            "de": "Beginn",
+            "es": "Inicio"
+          }
+        },
+        {
+          "key": "minutes_until",
+          "type": "number",
+          "label": {
+            "en": "Minutes until the start",
+            "fr": "Minutes avant le début",
+            "de": "Minuten bis zum Beginn",
+            "es": "Minutos hasta el inicio"
+          }
+        },
+        {
+          "key": "attendee",
+          "type": "string",
+          "label": {
+            "en": "Guest",
+            "fr": "Invité",
+            "de": "Gast",
+            "es": "Invitado"
+          }
+        },
+        {
+          "key": "location",
+          "type": "string",
+          "label": {
+            "en": "Location",
+            "fr": "Lieu",
+            "de": "Ort",
+            "es": "Lugar"
+          }
+        },
+        {
+          "key": "today_count",
+          "type": "number",
+          "label": {
+            "en": "Bookings today",
+            "fr": "Réservations du jour",
+            "de": "Buchungen heute",
+            "es": "Reservas de hoy"
+          }
+        },
+        {
+          "key": "in_progress",
+          "type": "number",
+          "label": {
+            "en": "Booking in progress (1 yes, 0 no)",
+            "fr": "Réservation en cours (1 oui, 0 non)",
+            "de": "Buchung läuft (1 ja, 0 nein)",
+            "es": "Reserva en curso (1 sí, 0 no)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "upcoming_bookings",
+      "label": {
+        "en": "Cal.com bookings",
+        "fr": "Réservations Cal.com",
+        "de": "Cal.com-Buchungen",
+        "es": "Reservas de Cal.com"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Today's bookings, the one in progress and the next ones.",
+        "fr": "Les réservations du jour, celle en cours et les suivantes.",
+        "de": "Die Buchungen von heute, die laufende und die nächsten.",
+        "es": "Las reservas de hoy, la que está en curso y las siguientes."
+      },
+      "icon": "calendar",
+      "action_timeout_seconds": 30,
+      "settings": [
+        {
+          "key": "days",
+          "type": "select",
+          "default": "7",
+          "label": {
+            "en": "Period",
+            "fr": "Période",
+            "de": "Zeitraum",
+            "es": "Periodo"
+          },
+          "options": [
+            {
+              "value": "1",
+              "label": {
+                "en": "Today",
+                "fr": "Aujourd'hui",
+                "de": "Heute",
+                "es": "Hoy"
+              }
+            },
+            {
+              "value": "7",
+              "label": {
+                "en": "7 days",
+                "fr": "7 jours",
+                "de": "7 Tage",
+                "es": "7 días"
+              }
+            },
+            {
+              "value": "14",
+              "label": {
+                "en": "14 days",
+                "fr": "14 jours",
+                "de": "14 Tage",
+                "es": "14 días"
+              }
+            },
+            {
+              "value": "30",
+              "label": {
+                "en": "30 days",
+                "fr": "30 jours",
+                "de": "30 Tage",
+                "es": "30 días"
+              }
+            }
+          ]
+        },
+        {
+          "key": "show_sync_button",
+          "type": "boolean",
+          "default": true,
+          "label": {
+            "en": "Show the sync button",
+            "fr": "Afficher le bouton de synchronisation",
+            "de": "Synchronisierungsknopf anzeigen",
+            "es": "Mostrar el botón de sincronización"
+          }
+        }
+      ]
     }
   ]
 }
