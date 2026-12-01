@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-01
+
 ### Added
 
 - Cal.com bookings (cloud or self-hosted API v2) in a "Cal.com" calendar of each Gladys user who
@@ -20,3 +22,6 @@ the notes of the version's GitHub Release.
 - Scene action "Get the next Cal.com booking": next booking, today's count, booking in progress.
 - Dashboard widget "Cal.com bookings", and a "Sync now" action.
 - Texts and documentation in English, French, German and Spanish.
+
+[Unreleased]: https://github.com/guim31/gladys-calcom/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/guim31/gladys-calcom/releases/tag/v1.0.0
